@@ -1,8 +1,8 @@
 """Tests against a real database: DEPOTISM_DB=/path/to/depotism.sqlite python3 test_site.py"""
-import collections, datetime as dt, json, os, pathlib, random, re, sqlite3, tempfile, unittest
+import collections, datetime as dt, json, os, pathlib, random, re, sqlite3, tempfile, unittest, unittest.mock, wsgiref.util
 from urllib.parse import urlencode
 
-import app, data, pages, visits
+import app, data, downloads, pages, visits
 
 DAY = max(data.info().first, dt.date.fromisoformat(data.info().meta["built"])) + dt.timedelta(1)
 
@@ -261,6 +261,90 @@ class Pages(unittest.TestCase):
         finally:
             app.now = real
         self.assertNotIn('value="1" checked', self.ok("/station/LDS", {"date": DAY, "time": "09:00"}))
+
+
+class Downloads(unittest.TestCase):
+    NAME = "/downloads/files/MYB-0123456789ab.sqlite.gz"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, downloads, "FOLDER", downloads.FOLDER)
+        downloads.FOLDER = folder.name
+        self.content = random.Random(1).randbytes(300_000)
+        (pathlib.Path(folder.name) / "files").mkdir()
+        (pathlib.Path(folder.name) / self.NAME.removeprefix("/downloads/")).write_bytes(self.content)
+        (pathlib.Path(folder.name) / "index.json").write_text('{"format":1}')
+        (pathlib.Path(folder.name) / "secret.txt").write_text("secret")
+
+    def fetch(self, path, method="GET", close=True, **headers):
+        out = {}
+        environ = {"PATH_INFO": path, "QUERY_STRING": "", "REQUEST_METHOD": method, "wsgi.file_wrapper": wsgiref.util.FileWrapper, **headers}
+        answer = app.application(environ, lambda status, headers: out.update(status=int(status[:3]), **dict(headers)))
+        if not close:
+            return out, answer
+        body = b"".join(answer)
+        getattr(answer, "close", lambda: None)()
+        return out, body
+
+    def test_index(self):
+        out, body = self.fetch("/downloads/index.json")
+        self.assertEqual((out["status"], out["Cache-Control"], json.loads(body)), (200, "no-cache", {"format": 1}))
+        for tag in (out["ETag"], "W/" + out["ETag"]):
+            self.assertEqual(self.fetch("/downloads/index.json", HTTP_IF_NONE_MATCH=tag)[0]["status"], 304)
+
+    def test_file(self):
+        out, body = self.fetch(self.NAME)
+        self.assertEqual((out["status"], out["Content-Length"], out["Content-Type"], body == self.content), (200, "300000", "application/gzip", True))
+        self.assertNotIn("Content-Encoding", out)
+        self.assertIn("immutable", out["Cache-Control"])
+        out, body = self.fetch(self.NAME, "HEAD")
+        self.assertEqual((out["Content-Length"], body), ("300000", b""))
+
+    def test_resume(self):
+        for asked, first, last in (("bytes=0-0", 0, 0), ("bytes=100000-", 100000, 299999), ("bytes=5-9", 5, 9), ("bytes=-10", 299990, 299999),
+                                   ("bytes=299999-999999", 299999, 299999)):
+            out, body = self.fetch(self.NAME, HTTP_RANGE=asked)
+            self.assertEqual((out["status"], out["Content-Range"], body == self.content[first:last + 1]), (206, f"bytes {first}-{last}/300000", True), asked)
+            self.assertEqual(out["Content-Length"], str(len(body)))
+        for asked in ("bytes=300000-", "bytes=-0"):
+            self.assertEqual(self.fetch(self.NAME, HTTP_RANGE=asked)[0]["status"], 416, asked)
+        for asked in ("bytes=-", "bytes=9-5", "bytes=1-2,4-5", "lines=1-2", "bytes=a-b"):
+            self.assertEqual(self.fetch(self.NAME, HTTP_RANGE=asked)[0]["status"], 200, asked)
+        self.assertEqual(self.fetch(self.NAME, HTTP_RANGE="bytes=5-9", HTTP_IF_RANGE='"other"')[0]["status"], 200)
+
+    def test_nothing_else(self):
+        for path in ("/downloads/", "/downloads/secret.txt", "/downloads/files/../secret.txt", "/downloads/files/../index.json", "/downloads/files/",
+                     "/downloads/files/OXF-0123456789ab.sqlite.gz", self.NAME + "\n"):
+            self.assertEqual(self.fetch(path)[0]["status"], 404, path)
+        downloads.FOLDER = ""
+        self.assertEqual(self.fetch("/downloads/index.json")[0]["status"], 404)
+
+    def test_busy(self):
+        """Every way a download can end gives back its slot, and too many at once are turned away."""
+        for _ in range(downloads.AT_ONCE * 2):
+            for path, method, headers in ((self.NAME, "GET", {}), (self.NAME, "HEAD", {}), (self.NAME, "GET", {"HTTP_RANGE": "bytes=300000-"}),
+                                          (self.NAME.replace("MYB", "OXF"), "GET", {})):
+                self.assertNotEqual(self.fetch(path, method, **headers)[0]["status"], 503)
+        waiting = [self.fetch(self.NAME, close=False) for _ in range(downloads.AT_ONCE)]
+        self.assertEqual({out["status"] for out, _ in waiting}, {200})
+        out, _ = self.fetch(self.NAME)
+        self.assertEqual((out["status"], out["Retry-After"]), (503, "10"))
+        self.assertEqual(get("/privacy")[0], 200)
+        for _, answer in waiting:
+            answer.close()
+            answer.close()
+        self.assertEqual(self.fetch(self.NAME)[0]["status"], 200)
+
+    def test_not_logged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.addCleanup(setattr, visits, "FOLDER", None)
+            visits.FOLDER = folder
+            self.fetch(self.NAME), self.fetch("/downloads/index.json"), self.fetch("/downloads/files/OXF-0123456789ab.sqlite.gz")
+            self.assertFalse(list(pathlib.Path(folder).iterdir()))
+            with unittest.mock.patch("builtins.open", side_effect=PermissionError(self.NAME)):
+                self.assertEqual(self.fetch(self.NAME)[0]["status"], 503)
+            self.assertEqual(self.fetch(self.NAME)[0]["status"], 200)
 
 
 class Rebuild(unittest.TestCase):

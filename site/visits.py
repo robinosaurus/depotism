@@ -9,7 +9,7 @@ import data
 
 FOLDER = os.environ.get("LOGS_DIRECTORY")
 KEEP_DAYS = 90
-SKIP = re.compile(r"/static/.*|/stations\.json|/healthz|/robots\.txt")  # not pages; suggestions would log every keystroke
+SKIP = re.compile(r"/static/.*|/stations\.json|/healthz|/robots\.txt|/downloads/.*")  # not pages; suggestions would log every keystroke
 BOT = re.compile(r"bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless|http", re.I)  # real browsers never say "http"
 _lock, _tidied = threading.Lock(), None
 
@@ -45,6 +45,8 @@ def record(now, path, query, status, seconds, agent, error=None):
     """Add one request. Returns whether it was logged. A full disk must not stop the page."""
     if not FOLDER or SKIP.fullmatch(path) and not error:
         return False
+    if path.startswith("/downloads/"):
+        path = "/downloads"  # an error
     line = {"at": f"{now:%Y-%m-%d %H:%M:%S}", "page": path if re.fullmatch(r"[\w./-]{1,60}", path, re.A) else "unusual address", **searched(query),
             "status": int(status[:3]), "ms": round(seconds * 1000), "visitor": visitor(agent)}
     if error:

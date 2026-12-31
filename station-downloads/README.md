@@ -1,8 +1,8 @@
 # Offline station downloads
 
 `packages.py` cuts `depotism.sqlite`, the database the platform history scripts build, into one
-small download per station for the app. It only reads the database, and nothing
-publishes the result yet. It needs Python 3.11 or later on Linux, and nothing else.
+small download per station for the app. It only reads the database.
+The website serves the result at `/downloads/`. It needs Python 3.11 or later on Linux, and nothing else.
 
     python3 packages.py --db /path/to/data/depotism.sqlite --output /path/to/packages
 
@@ -25,7 +25,7 @@ It takes about a minute on four cores, about 1.3 GB of memory, and 500 MB of dis
 until the next run, for phones that are part way through an update. If a run finds
 less than 90% of last time's stations, it stops and leaves the last release in place.
 
-To publish it, put the folder on any web host. Copy `files/` first and `index.json` last.
+The website serves it straight from the folder. To use another web host, copy `files/` first and `index.json` last.
 
 ## Inside a package
 

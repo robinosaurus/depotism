@@ -5,14 +5,15 @@ Wants=network-online.target
 
 [Service]
 WorkingDirectory=/srv/depotism/site
-Environment=DEPOTISM_DB=/srv/depotism/data/depotism.sqlite PYTHONDONTWRITEBYTECODE=1
+Environment=DEPOTISM_DB=/srv/depotism/data/depotism.sqlite DEPOTISM_PACKAGES=/srv/depotism/packages PYTHONDONTWRITEBYTECODE=1
 # Settings for this machine, kept when the site is updated. See README.md. The file doesn't have to exist.
 EnvironmentFile=-/etc/depotism-site.env
 # visits.py keeps an anonymous log in /var/log/depotism-site. Gunicorn's own access log stays off, because it isn't anonymous.
 LogsDirectory=depotism-site
 LogsDirectoryMode=0700
-# One process keeps memory free for the monthly job.
-ExecStart=/usr/bin/gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 4 --timeout 60 --graceful-timeout 5 --worker-tmp-dir /dev/shm app:application
+# One process keeps memory free for the monthly job. A slow phone holds a thread for its whole download, so there are
+# more threads than downloads allowed at once (AT_ONCE in downloads.py), and the rest stay free for pages.
+ExecStart=/usr/bin/gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 20 --timeout 60 --graceful-timeout 5 --worker-tmp-dir /dev/shm app:application
 Restart=always
 RestartSec=5
 MemoryMax=600M

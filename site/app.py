@@ -7,7 +7,7 @@ import datetime as dt, hashlib, json, mimetypes, pathlib, re, sqlite3, sys, time
 from urllib.parse import parse_qs, quote, urlencode
 from zoneinfo import ZoneInfo
 
-import data, pages, visits
+import data, downloads, pages, visits
 
 PER_PAGE = 30
 STATIC = {f.name: f.read_bytes() for f in (pathlib.Path(__file__).parent / "static").iterdir()}
@@ -141,7 +141,7 @@ def health(query):
 
 
 # There is a page for every train, station and minute, so search engines are kept to the main pages and each station's next hour.
-ROBOTS = "Disallow: /departures\nDisallow: /train/\nDisallow: /stations.json\nDisallow: /healthz\nDisallow: /station/*?\n" if pages.PUBLIC else "Disallow: /\n"
+ROBOTS = "Disallow: /departures\nDisallow: /downloads/\nDisallow: /train/\nDisallow: /stations.json\nDisallow: /healthz\nDisallow: /station/*?\n" if pages.PUBLIC else "Disallow: /\n"
 ROUTES = [
     (r"/", home), (r"/departures", find), (r"/station/([A-Za-z]{3})", station), (r"/train/([A-Z0-9]{1,8})/([\d-]{10})", train),
     (r"/app", lambda q: pages.app()), (r"/methods", lambda q: pages.methods(data.info())), (r"/privacy", lambda q: pages.privacy()),
@@ -169,6 +169,10 @@ def respond(environ):
     html = "text/html; charset=utf-8"
     query = {k: v[0] for k, v in parse_qs(environ.get("QUERY_STRING", "")).items()}
     try:
+        if path.startswith("/downloads/"):
+            if found := downloads.respond(path, environ):
+                return found
+            raise NotFound
         for pattern, view in ROUTES:
             if found := re.fullmatch(pattern, path):
                 result = view(query, *found.groups())
@@ -196,8 +200,18 @@ def application(environ, start_response):
     logged = visits.record(now(), environ.get("PATH_INFO", "/"), query, status, time.monotonic() - began, environ.get("HTTP_USER_AGENT", ""), error)
     if error and not logged:
         print(error, file=sys.stderr, flush=True)
-    headers = HEADERS + extra + ([("Content-Type", kind)] if kind else []) + ([] if status[:3] == "304" else [("Content-Length", str(len(body)))])
-    start_response(status, headers)
+    size = body.left if isinstance(body, downloads.Download) else len(body)
+    headers = HEADERS + extra + ([("Content-Type", kind)] if kind else []) + ([] if status[:3] == "304" else [("Content-Length", str(size))])
+    try:
+        start_response(status, headers)
+        if isinstance(body, downloads.Download) and environ["REQUEST_METHOD"] != "HEAD":
+            return environ["wsgi.file_wrapper"](body, 1 << 16)  # the server closes it
+    except BaseException:
+        if isinstance(body, downloads.Download):
+            body.close()
+        raise
+    if isinstance(body, downloads.Download):
+        body.close()
     return [] if environ["REQUEST_METHOD"] == "HEAD" else [body]
 
 
