@@ -10,9 +10,10 @@ counting what the same train did over the last 30 days or so. This is the code b
 | --- | --- |
 | [`platform-history/`](platform-history/) | downloads the records and the timetable, and builds the database, `depotism.sqlite` |
 | [`site/`](site/) | the website, which only reads that database |
-| [`station-downloads/`](station-downloads/) | cuts the database into one small file per station, for an offline app |
+| [`station-downloads/`](station-downloads/) | cuts the database into one small file per station, for the app |
+| [`app/`](app/) | the Android app, which keeps those files on the phone |
 
-The code is Python and uses only the standard library, plus gunicorn to serve the website.
+The code is Python and uses only the standard library, plus gunicorn to serve the website. The app is in Flutter.
 
 ## Run it yourself
 
@@ -55,5 +56,6 @@ Depotism is independent. None of these organisations endorses it or is responsib
 ## Licence
 
 The code is under the [MIT licence](LICENSE). That doesn't cover the data, which has its owners' terms
-above and isn't in this repository, or the Hanken Grotesk font in `site/static`, which is under the
+above and isn't in this repository, apart from the station names in `app/assets`. Nor does it cover the
+Hanken Grotesk font in `site/static` and `app/assets/fonts`, which is under the
 [SIL Open Font License](site/static/hanken-OFL.txt).

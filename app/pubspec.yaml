@@ -1,0 +1,41 @@
+name: depotism
+description: Which platform a British train will probably use, without signal.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  connectivity_plus: ^7.3.2
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  path_provider: ^2.1.7
+  sqlite3: ^3.9.5
+  url_launcher: ^6.3.3
+  workmanager: ^0.10.11
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/stations.json
+    - assets/sample/
+    - assets/sample/files/
+  fonts:
+    - family: Hanken
+      fonts:
+        - {asset: assets/fonts/hanken-latin-400.ttf, weight: 400}
+        - {asset: assets/fonts/hanken-latin-600.ttf, weight: 600}
+        - {asset: assets/fonts/hanken-latin-700.ttf, weight: 700}
+    - family: HankenExt
+      fonts:
+        - {asset: assets/fonts/hanken-latin-ext-400.ttf, weight: 400}
+        - {asset: assets/fonts/hanken-latin-ext-600.ttf, weight: 600}
+        - {asset: assets/fonts/hanken-latin-ext-700.ttf, weight: 700}
