@@ -17,7 +17,7 @@ command -v gunicorn >/dev/null || { apt-get update -q && apt-get install -y -q g
 
 rm -rf "$target.new"
 mkdir "$target.new"
-cp -r "$source"/{app.py,data.py,pages.py,visits.py,README.md,static,deploy} "$target.new/"
+cp -r "$source"/{app.py,data.py,downloads.py,pages.py,visits.py,README.md,static,deploy} "$target.new/"
 chown -R root:root "$target.new"
 chmod -R u=rwX,go=rX "$target.new"
 rm -rf "$target.old"

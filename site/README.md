@@ -8,6 +8,7 @@ It needs Python 3.12 or later and gunicorn, and nothing else. It only reads the 
 | `app.py` | addresses, form handling and errors |
 | `data.py` | every database query, and station search |
 | `pages.py` | the HTML and wording of every page |
+| `downloads.py` | station downloads for the app |
 | `visits.py` | the anonymous log |
 | `static/` | styles, station suggestions, icon and font |
 | `test_site.py` | tests, run against a real database (not installed on the VM) |
@@ -38,6 +39,9 @@ kept in `/srv/depotism/site.old`. Log: `journalctl -u depotism-site`.
   dated pages for ten minutes. Without it, search engines are told to stay away.
 - `sudo ls /var/log/depotism-site` lists the anonymous log: a JSON line for each page view, with its search, result
   and any error, in one file a day, deleted after 90 days. `sudo grep '"error"' /var/log/depotism-site/*` finds failures.
+- `/downloads/` serves the app's files from `/srv/depotism/packages`, which `../station-downloads/packages.py`
+  writes. The site needs no restart after a new release. At most 12 downloads run at once, and the rest are asked to
+  try again. They aren't in the usage log, because stations fetched together could describe one person's phone.
 - The privacy page says the site has no cookies and the log is anonymous. In Cloudflare, keep Bot Fight Mode, Web Analytics
   and Email Address Obfuscation off.
 - Stations that usually release platforms less than 45 minutes ahead (`HIDES` in `data.py`) don't show the
