@@ -1,0 +1,39 @@
+action,code,crs,name,why
+# Kept by hand. Lines starting with # are notes.
+# add: a timetable location code NaPTAN lacks or gets wrong. Needs a name only if NaPTAN has no station with that crs.
+# merge: a second three-letter code (in the code column) for part of a station passengers know by one name.
+# name: a clearer station name than NaPTAN's.
+# skip: a location code that isn't a station for the app; stops it being reported as unmatched.
+add,STPANCI,STP,,High Speed 1 platforms; NaPTAN lists this code as inactive
+add,STFORDI,SFA,,NaPTAN lists this code as inactive and uses STFODOM
+add,EBSFLTI,EBD,,NaPTAN lists this code as inactive and uses EBSFDOM
+add,WORCPHL,WOP,,Worcestershire Parkway high level platforms
+add,ABDARAR,ABA,,Aberdare platform 2
+add,CHFIELD,CFI,Charfield,Not in NaPTAN yet
+add,CNNBELL,CNN,,Canonbury East London line platforms
+add,HIGHBYE,HHY,,Highbury & Islington East London line platforms
+add,HEYSHBR,HHB,,Heysham Port trains; NaPTAN has only the ferry terminal code
+merge,SPL,STP,,St Pancras Thameslink platforms
+merge,HII,HHY,,Highbury & Islington second code
+merge,ABX,ABW,,Abbey Wood Elizabeth line
+merge,FDX,ZFD,,Farringdon Elizabeth line
+merge,LSX,LST,,Liverpool Street Elizabeth line
+merge,PDX,PAD,,Paddington Elizabeth line
+merge,WHX,ZLW,,Whitechapel Elizabeth line
+merge,GCL,GLC,,Glasgow Central low level
+merge,GQL,GLQ,,Glasgow Queen Street low level
+merge,LVL,LIV,,Liverpool Lime Street low level
+merge,LIF,LTV,,Lichfield Trent Valley high level
+merge,TAH,TAM,,Tamworth high level
+merge,REL,RET,,Retford low level
+name,WIJ,,Willesden Junction,NaPTAN splits high and low level
+skip,ILFENBP,,,Newbury Park replacement buses; NaPTAN gives it Newbury Racecourse's code
+skip,SESABUS,,,Southease replacement bus stop
+skip,AMSTDAM,,,Amsterdam
+skip,ROTTCS,,,Rotterdam
+skip,BRUXMID,,,Brussels
+skip,PARISND,,,Paris
+skip,GTHLAND,,,Goathland; North Yorkshire Moors heritage railway
+skip,PICKLEV,,,Levisham; North Yorkshire Moors heritage railway
+skip,PICKRNG,,,Pickering; North Yorkshire Moors heritage railway
+skip,TMPLOCS,,,Orient Way carriage sidings

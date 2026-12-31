@@ -1,0 +1,16 @@
+# Data is built by the scripts, never committed
+data/
+packages/
+*.sqlite
+*.sqlite.gz
+*.pport.gz
+*.cif.gz
+naptan-rail.xml
+
+# Settings and secrets
+.env
+*.env
+
+__pycache__/
+*.pyc
+*.tar.gz

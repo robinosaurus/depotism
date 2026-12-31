@@ -1,0 +1,28 @@
+[Unit]
+Description=Depotism website
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/srv/depotism/site
+Environment=DEPOTISM_DB=/srv/depotism/data/depotism.sqlite PYTHONDONTWRITEBYTECODE=1
+# Settings for this machine, kept when the site is updated. See README.md. The file doesn't have to exist.
+EnvironmentFile=-/etc/depotism-site.env
+# No access log is kept, which the privacy page promises. One process keeps memory free for the monthly job.
+ExecStart=/usr/bin/gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 4 --timeout 60 --graceful-timeout 5 --worker-tmp-dir /dev/shm app:application
+Restart=always
+RestartSec=5
+MemoryMax=600M
+
+# Its own throwaway user, which can read files but change nothing.
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
