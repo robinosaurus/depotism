@@ -3,11 +3,11 @@
     python3 app.py            a test server on http://127.0.0.1:8080
     gunicorn app:application  the real one
 """
-import datetime as dt, hashlib, json, mimetypes, pathlib, re, sqlite3, sys, traceback
+import datetime as dt, hashlib, json, mimetypes, pathlib, re, sqlite3, sys, time, traceback
 from urllib.parse import parse_qs, quote, urlencode
 from zoneinfo import ZoneInfo
 
-import data, pages
+import data, pages, visits
 
 PER_PAGE = 30
 STATIC = {f.name: f.read_bytes() for f in (pathlib.Path(__file__).parent / "static").iterdir()}
@@ -181,17 +181,21 @@ def respond(environ):
     except NotFound:
         return "404 Not Found", html, pages.message("Page not found", "There’s no page, station or train at this address.").encode(), []
     except (sqlite3.Error, OSError):
-        traceback.print_exc()
-        print("failed: /" + ascii(path.split("/")[1])[1:-1][:20], file=sys.stderr, flush=True)  # no more, as the privacy page says searches aren't kept
+        environ["depotism.error"] = traceback.format_exc()
         return "503 Service Unavailable", html, pages.message("The data isn’t available", "The timetable data can’t be read at the moment. Try again in a few minutes.").encode(), []
     except Exception:
-        traceback.print_exc()
-        print("failed: /" + ascii(path.split("/")[1])[1:-1][:20], file=sys.stderr, flush=True)  # no more, as the privacy page says searches aren't kept
+        environ["depotism.error"] = traceback.format_exc()
         return "500 Internal Server Error", html, pages.message("Something went wrong", "This page couldn’t be made. The error has been recorded.").encode(), []
 
 
 def application(environ, start_response):
+    began = time.monotonic()
     status, kind, body, extra = respond(environ)
+    query = {k: v[0] for k, v in parse_qs(environ.get("QUERY_STRING", "")).items()}
+    error = environ.get("depotism.error")
+    logged = visits.record(now(), environ.get("PATH_INFO", "/"), query, status, time.monotonic() - began, environ.get("HTTP_USER_AGENT", ""), error)
+    if error and not logged:
+        print(error, file=sys.stderr, flush=True)
     headers = HEADERS + extra + ([("Content-Type", kind)] if kind else []) + ([] if status[:3] == "304" else [("Content-Length", str(len(body)))])
     start_response(status, headers)
     return [] if environ["REQUEST_METHOD"] == "HEAD" else [body]

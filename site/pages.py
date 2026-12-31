@@ -405,7 +405,7 @@ def privacy():
 <h2>Who runs this site</h2>
 <p>Depotism is a personal project run by Robin. For anything about privacy, write to <a href="mailto:robin@depotism.com">robin@depotism.com</a>.</p>
 <h2>No accounts, cookies or tracking</h2>
-<p>There is nothing to sign up for. The site itself sets no cookies, has no analytics or adverts, and keeps no record of visits or searches. Our hosting provider, Cloudflare, handles your internet address to deliver the page and keep the site secure. You can ask about your data at the address above, or complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</p></section>""", "/privacy")
+<p>There is nothing to sign up for. The site itself sets no cookies and has no adverts. It keeps an anonymous log of page views, searches and errors for up to 90 days, to see how the site is used and to fix problems. The log doesn’t include your internet address or anything else that identifies you. Our hosting provider, Cloudflare, handles your internet address to deliver the page and keep the site secure. You can ask about your data at the address above, or complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</p></section>""", "/privacy")
 
 
 def thanks():

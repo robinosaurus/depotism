@@ -2,7 +2,7 @@
 import collections, datetime as dt, json, os, pathlib, random, re, sqlite3, tempfile, unittest
 from urllib.parse import urlencode
 
-import app, data, pages
+import app, data, pages, visits
 
 DAY = max(data.info().first, dt.date.fromisoformat(data.info().meta["built"])) + dt.timedelta(1)
 
@@ -50,10 +50,12 @@ class Departures(unittest.TestCase):
         return sorted(found)
 
     def test_against_the_slow_way(self):
+        trains = 0
         for crs, day in (("MYB", DAY), ("MYB", DAY + dt.timedelta(3)), ("OXF", DAY + dt.timedelta(4)), ("ABD", DAY), ("STP", DAY + dt.timedelta(30))):
             quick = sorted((r["dep"], r["uid"], str(r["started"])) for r in data.departures(crs, day))
             self.assertEqual(quick, self.slow_way(crs, day), (crs, day))
-            self.assertTrue(quick, (crs, day))
+            trains += len(quick)
+        self.assertTrue(trains)  # in total, because a station can have none on a day such as 1 January
 
     def test_no_train_twice(self):
         for crs in ("CLJ", "BHM", "PAD", "LST"):
@@ -186,6 +188,39 @@ class Pages(unittest.TestCase):
         for label, solid, faint in [("1", 1, 0), ("4", 4, 0), ("12", 12, 0), ("8/10", 8, 2), ("varies", 0, 1)]:
             svg = pages.drawing(label)
             self.assertEqual((svg.count("<path") - svg.count("opacity"), svg.count("opacity")), (solid, faint), label)
+
+    def test_log(self):
+        phone = "Mozilla/5.0 (Linux; Android 16; SecretPhone) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36"
+        environ = {"REQUEST_METHOD": "GET", "HTTP_USER_AGENT": phone, "REMOTE_ADDR": "203.0.113.9", "HTTP_CF_CONNECTING_IP": "203.0.113.9",
+                   "HTTP_X_FORWARDED_FOR": "203.0.113.9", "HTTP_REFERER": "https://secret.example/"}
+        visit = lambda path, query="": b"".join(app.application({**environ, "PATH_INFO": path, "QUERY_STRING": query}, lambda *a: None))
+        with tempfile.TemporaryDirectory() as folder:
+            files = pathlib.Path(folder)
+            today = app.now().date()
+            old, kept = (files / f"{today - dt.timedelta(n)}.jsonl" for n in (90, 89))
+            old.touch(), kept.touch()
+            visits.FOLDER, visits._tidied = folder, None
+            real = data.departures
+            try:
+                visit("/station/MYB", f"date={DAY}&time=17:00&other=secret")
+                visit("/departures", "from=marylebon&to=secret@example.com&date=secret")
+                visit("/secret@example.com")
+                visit("/static/site.css"), visit("/stations.json", "q=ley"), visit("/healthz")
+                data.departures = lambda *a: 1 / 0
+                self.assertIn(b"has been recorded", visit("/station/LDS"))
+                data.departures = real
+                visits.FOLDER = folder + "/missing"
+                self.assertIn(b"Privacy", visit("/privacy"))
+            finally:
+                visits.FOLDER, data.departures = None, real
+            text = (files / f"{today}.jsonl").read_text()
+            self.assertEqual((old.exists(), kept.exists()), (False, True))
+        self.assertNotRegex(text, r"203\.|ecret|Mozilla|Android")
+        first, search, odd, second = map(json.loads, text.splitlines())
+        self.assertEqual((search["from"], search["to"], "date" in search, odd["page"]), ("MYB", "no single match", False, "unusual address"))
+        self.assertEqual((first["page"], first["date"], first["at"][:10], first["status"], first["visitor"]), ("/station/MYB", str(DAY), str(today), 200, "phone"))
+        self.assertEqual(second["status"], 500)
+        self.assertIn("ZeroDivisionError", second["error"])
 
     def test_www(self):
         environ = {"REQUEST_METHOD": "GET", "PATH_INFO": "/station/MYB", "QUERY_STRING": "date=2027-01-11", "HTTP_HOST": "www.depotism.com"}

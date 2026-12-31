@@ -8,7 +8,10 @@ WorkingDirectory=/srv/depotism/site
 Environment=DEPOTISM_DB=/srv/depotism/data/depotism.sqlite PYTHONDONTWRITEBYTECODE=1
 # Settings for this machine, kept when the site is updated. See README.md. The file doesn't have to exist.
 EnvironmentFile=-/etc/depotism-site.env
-# No access log is kept, which the privacy page promises. One process keeps memory free for the monthly job.
+# visits.py keeps an anonymous log in /var/log/depotism-site. Gunicorn's own access log stays off, because it isn't anonymous.
+LogsDirectory=depotism-site
+LogsDirectoryMode=0700
+# One process keeps memory free for the monthly job.
 ExecStart=/usr/bin/gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 4 --timeout 60 --graceful-timeout 5 --worker-tmp-dir /dev/shm app:application
 Restart=always
 RestartSec=5
