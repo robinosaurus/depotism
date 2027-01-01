@@ -104,14 +104,14 @@ class Pages(unittest.TestCase):
 
     def test_live_link(self):
         """Trains running now link to their own live times, through an address the app uses too. Others don't."""
-        late = next(r for r in data.departures("MYB", DAY + dt.timedelta(1)) if str(r["started"]) == str(DAY))  # starts on DAY, leaves after midnight
-        early = next(r for r in data.departures("MYB", DAY) if str(r["started"]) == str(DAY) and not any(
-            (c["arr"] or c["dep"]) < r["dep"] for c in data.train(r["uid"], DAY)[1][-1:]))
+        day, late = next((day, r) for day in (DAY + dt.timedelta(n) for n in range(7)) for crs in ("MYB", "CLJ", "LST")
+                         for r in data.departures(crs, day + dt.timedelta(1)) if str(r["started"]) == str(day))  # leaves after midnight
+        early = next(r for r in data.departures("MYB", day) if str(r["started"]) == str(day))  # the day's first train
         real = app.now
         try:
             for train, days, linked in ((early, 0, True), (early, 1, False), (early, -1, False), (late, 0, True), (late, 1, True), (late, 2, False)):
-                app.now = lambda: dt.datetime.combine(DAY + dt.timedelta(days), dt.time(0, 30))
-                path = f"{train['uid']}/{DAY}"
+                app.now = lambda: dt.datetime.combine(day + dt.timedelta(days), dt.time(0, 30))
+                path = f"{train['uid']}/{day}"
                 self.assertEqual(f'href="/live/{path}"' in self.ok(f"/train/{path}"), linked, (path, days))
         finally:
             app.now = real
