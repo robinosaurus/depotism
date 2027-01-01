@@ -288,7 +288,7 @@ class NotLive extends StatelessWidget {
       );
 }
 
-/// One quiet line that stays at the bottom of the screen while the trains scroll.
+/// One line that stays at the bottom of the screen while the trains scroll.
 class NotLiveBanner extends StatelessWidget {
   const NotLiveBanner({super.key});
 
