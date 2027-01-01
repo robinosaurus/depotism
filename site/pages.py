@@ -33,7 +33,7 @@ def short_date(text):
 
 def layout(title, body, here="", wide=True):
     links = "".join(f'<a href="{url}"{" aria-current=page" if url == here else ""}>{name}</a>'
-                    for url, name in (("/app", "The app"), ("/methods", "Methods")))
+                    for url, name in (("/app", "App"), ("/methods", "Methods")))
     robots = "" if PUBLIC else '<meta name="robots" content="noindex, nofollow">'
     return f"""<!doctype html>
 <html lang="en-GB">
@@ -50,7 +50,7 @@ def layout(title, body, here="", wide=True):
 <a class="skip" href="#main">Skip to content</a>
 <header class="top band"><a class="brand" href="/"><img src="{static('icon.svg')}" alt="" width="32" height="32">Depotism</a><nav aria-label="Main">{links}</nav></header>
 <main id="main">{body}</main>
-<footer class="band"><nav aria-label="Footer"><a href="/">Departures</a><a href="/app">The app</a><a href="/methods">Methods</a><a href="/privacy">Privacy</a><a href="/thanks">Thanks</a></nav>
+<footer class="band"><nav aria-label="Footer"><a href="/">Departures</a><a href="/app">App</a><a href="/methods">Methods</a><a href="/privacy">Privacy</a><a href="/thanks">Thanks</a></nav>
 <p>Powered by <a href="https://www.nationalrail.co.uk/">National Rail Enquiries</a>. Timetable from Network Rail. <a href="/thanks">Full credits</a></p></footer>
 </body>
 </html>"""
@@ -96,12 +96,12 @@ def home(form):
     return layout("Depotism: which platform will my train use?", f"""
 <section class="hero"><div class="band words"><h1>Which platform will your train use?</h1>
 <p>Look up any station in Great Britain to see the platform each train usually uses, and how often.</p>{form}</div>{TRAIN}</section>
-<section class="band split"><div><h2>Read the odds, then decide</h2>
-<p>Many trains use the same platform most days, and you can know it long before it goes up on the board. Depotism counts what happened over about 30 days.</p></div>
-<div class="key"><div><div class="sign"><span class="plat">4</span><small>Predicted</small></div><p>Worked out from past journeys, such as “usually leaves from platform 4 (90% of the time, 18 of 20 past journeys)”.</p></div>
-<div><div class="sign"><span class="plat">2</span><small>Timetabled</small></div><p>The platform in the timetable, shown when there’s no data on past journeys.</p></div></div></section>
-<section class="blue band split"><div><h2>An app that works without signal</h2></div>
-<div><p>An Android app is planned. It will keep your stations on your phone, so you can check a platform underground or on the move. It isn’t available yet.</p><a class="button" href="/app">About the app</a></div></section>""")
+<section class="band split"><div><h2>Data driven platform and train length predictions</h2>
+<p>Many trains use the same platform most days, and you can know it long before it goes up on the board.</p>
+<p>Depotism counts what happened over about 30 days, so you can get ahead of the crowd like a seasoned commuter.</p></div>
+<div class="key"><div><div class="sign"><span class="plat">4</span><small>Predicted</small></div><p>Worked out from past journeys, such as “usually leaves from platform 4 (90% of the time, 18 of 20 past journeys)”.</p></div></div></section>
+<section class="blue band split"><div><h2>An app that shows timetables and predicted platforms even when you don’t have any signal.</h2></div>
+<div><p>An Android app is planned. You’ll be able to look up train times or check the predicted platform for your connection. So you can run to the right place without waiting for the departure boards.</p><a class="button" href="/app">About the app</a></div></section>""")
 
 
 def known(plat):
@@ -275,7 +275,8 @@ def platform(row, hidden, normally=None, last=False, cars=True):
     return f'{sign}<div class="odds"><p>{e(text)}</p>{f"""<p class="small">{e(second)}</p>""" if second else ""}{train_length(row) if cars else ""}</div>'
 
 
-NOT_LIVE = f'<p class="notlive">Planned and past platforms, not live. <a href="{LIVE}">Check live trains at National Rail</a></p>'
+def not_live(address=LIVE, text="Check live trains at National Rail"):
+    return f'<p class="notlive">Planned and past platforms, not live. <a href="{address}">{text}</a></p>'
 
 
 def board(crs, name, to, to_name, day, rows, shown, earlier, later, form, hidden, note="", now=None, following=None):
@@ -301,7 +302,7 @@ def board(crs, name, to, to_name, day, rows, shown, earlier, later, form, hidden
     pages = f'<nav class="pages" aria-label="Times">{before}{after}</nav>'
     return layout(f"{heading}, {day.day} {day:%b}: Depotism", f"""
 <section class="blue band finder">{form}</section>
-<section class="band"><h1>{e(heading)}</h1><p class="lead">{f"The next hour, from {now} on {long_date(day)}" if now else long_date(day)}</p>{NOT_LIVE}{pages if shown else ""}{content}{pages}</section>""")
+<section class="band"><h1>{e(heading)}</h1><p class="lead">{f"The next hour, from {now} on {long_date(day)}" if now else long_date(day)}</p>{not_live()}{pages if shown else ""}{content}{pages}</section>""")
 
 
 def choose(text, which, options, link):
@@ -319,7 +320,8 @@ def days_of(digits):
     return common.get(digits) or ", ".join(n for n, d in zip(names, digits) if d == "1")
 
 
-def train(uid, day, running, calls, versions, info, normally):
+def train(uid, day, running, calls, versions, info, normally, today):
+    """today is the date now. A train that starts today, or started yesterday and runs past midnight, has a link to its live times."""
     listing = "".join(f"""<tr{' class="on"' if running is not None and v['id'] == running['id'] else ""}><td>{STP.get(v['stp'], e(v['stp']))}</td><td>{short_date(v['start_date'])} to {short_date(v['end_date'])}</td>
 <td>{days_of(v['days'])}</td><td>{v['status'].capitalize()}</td></tr>""" for v in versions[:60])
     more = f"<p>The first 60 of {len(versions)} versions are shown.</p>" if len(versions) > 60 else ""
@@ -346,23 +348,26 @@ def train(uid, day, running, calls, versions, info, normally):
         times = f"Arrives {c['arr']}" if c["arr"] and c["arr"] != time else "Arrives" if not c["dep"] else ""
         rows += f"""<li class="dep"><span class="time">{time}</span><div class="where">{name}<p>{times}{" Next day" if tomorrow else ""}</p></div>
 {platform(c, crs in info.hidden, normally.get(c['tpl']), not c["dep"], changed)}</li>"""
+    runs_now = day == today or day == today - dt.timedelta(1) and (last["arr"] or last["dep"]) < begins
+    live = not_live(f"/live/{e(uid)}/{day}", "Check this train live at Realtime Trains") if runs_now else not_live()
     head = f"{begins} {info.name(first['tpl'])} to {info.name(last['tpl'])}"
     return layout(f"{head}: Depotism", f"""<section class="band"><h1>{e(head)}</h1>
-<p class="lead">{long_date(day)}, {e(operator)}{", " + running["mode"] if running["mode"] != "train" else ""}</p>{NOT_LIVE}<ol class="board calls">{rows}</ol></section>{record}""")
+<p class="lead">{long_date(day)}, {e(operator)}{", " + running["mode"] if running["mode"] != "train" else ""}</p>{live}<ol class="board calls">{rows}</ol></section>{record}""")
 
 
 def app():
-    return layout("The app: Depotism", f"""<section class="blue band split"><div><h1>Your platform, without signal</h1>
-<p class="lead">Depotism for Android is planned, and it isn’t available yet.</p>
-<p>Reception drops on trains and underground, just when you want to check a connection. The app will keep everything it needs on your phone.</p></div>
+    return layout("The app: Depotism", f"""<section class="blue band split"><div><h1>Offline timetables and platform predictions</h1>
+<p class="lead">Depotism for Android</p>
+<p>Reception drops on trains and underground, just when you want to check a connection. The app will keep everything it needs on your phone, so you can check what time you’ll arrive, look at the time of your connecting train, and see which platform they are predicted to use, all offline.</p>
+<p>iPhone coming soon.</p></div>
 <div class="phone" role="img" aria-label="Sketch of the app: three example departures from Marylebone, each with its usual platform"><p>Marylebone</p>
-<ul><li><b>17:03</b><span>83% (5 of 6)</span><i>2</i></li><li><b>17:10</b><span>100% (9 of 9)</span><i>5</i></li><li><b>17:15</b><span>70% (7 of 10)</span><i>3</i></li></ul><small>Example figures, unfinished design</small></div></section>
+<ul><li><b>17:03</b><span>83% (5 of 6)</span><i>2</i></li><li><b>17:10</b><span>100% (9 of 9)</span><i>5</i></li><li><b>17:15</b><span>70% (7 of 10)</span><i>3</i></li></ul><small>Example figures</small></div></section>
 <section class="band"><h2>What it will do</h2><div class="three">
 <div><h3>Find any station</h3><p>Every station in Great Britain is stored on the phone, so search works the moment the app is installed.</p></div>
 <div><h3>Keep your timetables</h3><p>Tick the stations you use, and their trains, times and stops are saved for the whole timetable.</p></div>
 <div><h3>Predict the platform</h3><p>Each train shows its usual platform and how often it was right, so you can judge whether to walk there early.</p></div></div></section>
-<section class="band split tint"><div><h2>What it won’t do</h2></div><div><p>It won’t show live departures, delays or cancellations, because other apps already do that well. It will link to National Rail for those.</p>
-<p>Until the app is ready, you can <a href="/">look up the same platforms here</a>.</p></div></section>""", "/app")
+<section class="band split tint"><div><h2>What it won’t do</h2></div><div><p>It won’t show live departures, delays or cancellations. You can click the link to see live times from other services (requires an internet connection).</p>
+<p>Timetables are updated monthly to include some engineering work, but short notice changes won’t be shown.</p></div></section>""", "/app")
 
 
 def methods(i):
@@ -387,9 +392,10 @@ def methods(i):
 <h2>Predicted and timetabled</h2>
 <p>“Timetabled” means the platform in Network Rail’s timetable, shown when there’s no data on past journeys. “Predicted” means there is some. The prediction is normally the platform the train used most. If that was on less than 90% of past journeys, the next most used platform is shown too. If two platforms tie for first, both are shown.</p>
 <p>Some platforms are recorded as codes for a track or a direction, or not at all. Those journeys are still counted, with the platform shown as unknown.</p>
-<p>If the timetable moves a train to another platform for a particular journey, that platform is shown instead, with a note, at every station. On 29 December 2026 the changed platform was right 78% of the time at the stops checked, and the usual one 26%.</p>
+<p>If a short-notice exception is issued that moves a train to another platform for a particular journey, that platform is shown instead even if it’s different to the usual platform, because the exception is right more often (78% of the time the exception is right even if the timetabled platform is usually wrong).</p>
 <h2>Stations that hide platforms</h2>
-<p>Some stations keep platforms hidden until shortly before departure. Where that is usually less than 45 minutes, or platforms are never made public, the normal timetabled platform isn’t shown, only predictions from past journeys and any change made for a particular journey. {number(len(i.hidden))} stations are treated this way.</p>
+<p>Some stations keep platforms hidden until shortly before departure. In those cases we can show predictions based on past data, but we can’t show the timetabled platform if there is no prediction data.</p>
+<p>We can’t show hidden platforms because that would be in violation of the terms of using National Rail data. We can show predictions, even if those match the hidden timetabled platform.</p>
 <h2>What to watch for</h2>
 <p>Nothing here is live. The data is rebuilt once a month, so later timetable changes appear after the next rebuild. Engineering plans are usually added up to about 12 weeks ahead, so dates beyond that may change.</p>
 </section>
@@ -403,7 +409,7 @@ def methods(i):
 def privacy():
     return layout("Privacy: Depotism", """<section class="band prose"><h1>Privacy</h1>
 <h2>Who runs this site</h2>
-<p>Depotism is a personal project run by Robin. For anything about privacy, write to <a href="mailto:robin@depotism.com">robin@depotism.com</a>.</p>
+<p>Depotism is a personal project run by Robin Lerner. For anything about privacy, write to <a href="mailto:robin@depotism.com">robin@depotism.com</a>.</p>
 <h2>No accounts, cookies or tracking</h2>
 <p>There is nothing to sign up for. The site itself sets no cookies and has no adverts. It keeps an anonymous log of page views, searches and errors for up to 90 days, to see how the site is used and to fix problems. The log doesn’t include your internet address or anything else that identifies you. Our hosting provider, Cloudflare, handles your internet address to deliver the page and keep the site secure. You can ask about your data at the address above, or complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</p></section>""", "/privacy")
 

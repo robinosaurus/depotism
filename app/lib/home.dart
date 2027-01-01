@@ -42,9 +42,9 @@ class Home extends StatelessWidget {
 
   Widget _welcome(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
         const SizedBox(height: 12),
-        const Text('Which platform will your train use?', style: TextStyle(fontSize: 34, height: 1.08, letterSpacing: -.6, fontWeight: FontWeight.w700)),
+        const Text('Offline timetables and platform predictions', style: TextStyle(fontSize: 34, height: 1.08, letterSpacing: -.6, fontWeight: FontWeight.w700)),
         const SizedBox(height: 14),
-        const Text('Choose your stations, and every train in and out is kept on your phone, with the platform each one usually uses. After that it works without signal.',
+        const Text('Choose your stations, and every train in and out is stored on your phone, with the platform each one usually uses.',
             style: TextStyle(fontSize: 18, height: 1.45)),
         const SizedBox(height: 22),
         FilledButton(onPressed: () => _go(context, Choose(store: store, stations: stations)), child: const Text('Choose stations')),
