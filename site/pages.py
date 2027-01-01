@@ -392,7 +392,7 @@ def methods(i):
 <h2>Predicted and timetabled</h2>
 <p>“Timetabled” means the platform in Network Rail’s timetable, shown when there’s no data on past journeys. “Predicted” means there is some. The prediction is normally the platform the train used most. If that was on less than 90% of past journeys, the next most used platform is shown too. If two platforms tie for first, both are shown.</p>
 <p>Some platforms are recorded as codes for a track or a direction, or not at all. Those journeys are still counted, with the platform shown as unknown.</p>
-<p>If a short-notice exception is issued that moves a train to another platform for a particular journey, that platform is shown instead even if it’s different to the usual platform, because the exception is right more often (78% of the time the exception is right even if the timetabled platform is usually wrong).</p>
+<p>If a short-notice exception is issued that moves a train to another platform for a particular journey, that platform is shown instead even if it’s different to the usual platform, because the exception is right more often (78% of the time the exception is right even if the usual platform is usually wrong).</p>
 <h2>Stations that hide platforms</h2>
 <p>Some stations keep platforms hidden until shortly before departure. In those cases we can show predictions based on past data, but we can’t show the timetabled platform if there is no prediction data.</p>
 <p>We can’t show hidden platforms because that would be in violation of the terms of using National Rail data. We can show predictions, even if those match the hidden timetabled platform.</p>
