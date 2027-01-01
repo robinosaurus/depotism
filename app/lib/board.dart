@@ -115,6 +115,7 @@ class _BoardState extends State<Board> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.stations.name(widget.crs))),
+        bottomNavigationBar: const NotLiveBanner(),
         body: SafeArea(child: Column(children: [_finder(context), Expanded(child: _board(context))])),
       );
 
@@ -229,7 +230,7 @@ class _BoardState extends State<Board> {
           if (s.otherTime case final time?) '${_arrivals ? 'Leaves' : 'Arrives'} ${_other?.$2} ${clock(time)}',
         ],
         odds: s.odds,
-        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TrainPage(store: widget.store, stations: widget.stations, crs: widget.crs, uid: s.uid, started: s.started, seq: s.seq))),
+        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TrainPage(store: widget.store, stations: widget.stations, crs: widget.crs, uid: s.uid, started: s.started, seq: s.seq, now: widget.now))),
       );
 }
 

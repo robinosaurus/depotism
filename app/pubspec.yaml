@@ -1,7 +1,7 @@
 name: depotism
 description: Which platform a British train will probably use, without signal.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.2+3
 
 environment:
   sdk: ^3.14.4

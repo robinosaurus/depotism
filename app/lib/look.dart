@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'clock.dart';
 import 'wording.dart';
 
 const yellow = Color(0xFFFFD200), deep = Color(0xFF00324A);
@@ -269,15 +270,41 @@ class WebLink extends StatelessWidget {
 
 /// Says that nothing here is live, with the way to what is.
 class NotLive extends StatelessWidget {
-  const NotLive({super.key});
+  const NotLive({super.key, this.train});
+
+  /// The number and starting date of a train running now, to link to its own live times.
+  final (String, DateTime)? train;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Planned and past platforms, not live.', style: TextStyle(fontSize: 16, color: context.colours.soft)),
-          const WebLink('Check live trains at National Rail', 'https://www.nationalrail.co.uk/live-trains/'),
+          if (train case (final uid, final started)?)
+            WebLink('Check this train live at Realtime Trains (needs signal)', 'https://depotism.com/live/$uid/${isoDate(started)}')
+          else
+            const WebLink('Check live trains at National Rail', 'https://www.nationalrail.co.uk/live-trains/'),
         ]),
+      );
+}
+
+/// One quiet line that stays at the bottom of the screen while the trains scroll.
+class NotLiveBanner extends StatelessWidget {
+  const NotLiveBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: context.colours.tint,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Times and platforms are not live', maxLines: 1, style: context.small),
+            ),
+          ),
+        ),
       );
 }
 

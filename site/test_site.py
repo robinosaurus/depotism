@@ -102,8 +102,24 @@ class Pages(unittest.TestCase):
                 body = self.ok(f"/train/{r['uid']}/{r['started']}")
                 self.assertIn(r["dep"], body)
 
+    def test_live_link(self):
+        """Trains running now link to their own live times, through an address the app uses too. Others don't."""
+        day, late = next((day, r) for day in (DAY + dt.timedelta(n) for n in range(7)) for crs in ("MYB", "CLJ", "LST")
+                         for r in data.departures(crs, day + dt.timedelta(1)) if str(r["started"]) == str(day))  # leaves after midnight
+        early = next(r for r in data.departures("MYB", day) if str(r["started"]) == str(day))  # the day's first train
+        real = app.now
+        try:
+            for train, days, linked in ((early, 0, True), (early, 1, False), (early, -1, False), (late, 0, True), (late, 1, True), (late, 2, False)):
+                app.now = lambda: dt.datetime.combine(day + dt.timedelta(days), dt.time(0, 30))
+                path = f"{train['uid']}/{day}"
+                self.assertEqual(f'href="/live/{path}"' in self.ok(f"/train/{path}"), linked, (path, days))
+        finally:
+            app.now = real
+        status, headers, _ = get("/live/Y00266/2027-01-01")
+        self.assertEqual((status, headers["Location"]), (303, "https://www.realtimetrains.co.uk/service/gb-nr:Y00266/2027-01-01/detailed"))
+
     def test_bad_addresses(self):
-        for path in ("/nope", "/station/ZZZ", "/station/MYBX", "/train/NOPE/2026-12-31", "/train/C12345/2026-99-99", "/static/../app.py", "/static/app.py"):
+        for path in ("/nope", "/station/ZZZ", "/station/MYBX", "/train/NOPE/2026-12-31", "/train/C12345/2026-99-99", "/live/C12345/2026-99-99", "/static/../app.py", "/static/app.py"):
             self.ok(path, status=404)
         self.assertEqual(get("/", method="POST")[0], 405)
 

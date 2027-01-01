@@ -126,7 +126,14 @@ def train(query, uid, date):
     normally = {}
     if running is not None and running["stp"] == "O":
         normally = {c["tpl"]: data.usual_booking(uid, day, c["tpl"]) for c in calls}
-    return pages.train(uid, day, running, calls, versions, data.info(), normally)
+    return pages.train(uid, day, running, calls, versions, data.info(), normally, now().date())
+
+
+def live(query, uid, date):
+    """On to the train's live times. The website and the app link here, so if Realtime Trains moves its pages only this has to change."""
+    if not read_date(date):
+        raise NotFound
+    raise Redirect(f"https://www.realtimetrains.co.uk/service/gb-nr:{uid}/{date}/detailed")
 
 
 def stations(query):
@@ -141,9 +148,10 @@ def health(query):
 
 
 # There is a page for every train, station and minute, so search engines are kept to the main pages and each station's next hour.
-ROBOTS = "Disallow: /departures\nDisallow: /downloads/\nDisallow: /train/\nDisallow: /stations.json\nDisallow: /healthz\nDisallow: /station/*?\n" if pages.PUBLIC else "Disallow: /\n"
+ROBOTS = "Disallow: /departures\nDisallow: /downloads/\nDisallow: /train/\nDisallow: /live/\nDisallow: /stations.json\nDisallow: /healthz\nDisallow: /station/*?\n" if pages.PUBLIC else "Disallow: /\n"
 ROUTES = [
     (r"/", home), (r"/departures", find), (r"/station/([A-Za-z]{3})", station), (r"/train/([A-Z0-9]{1,8})/([\d-]{10})", train),
+    (r"/live/([A-Z0-9]{1,8})/([\d-]{10})", live),
     (r"/app", lambda q: pages.app()), (r"/methods", lambda q: pages.methods(data.info())), (r"/privacy", lambda q: pages.privacy()),
     (r"/thanks", lambda q: pages.thanks()), (r"/stations\.json", stations), (r"/healthz", health),
     (r"/robots\.txt", lambda q: ("User-agent: *\n" + ROBOTS, "text/plain; charset=utf-8")),

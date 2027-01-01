@@ -78,8 +78,12 @@ void main() {
       expect(find.text('Usually leaves from platform 1 (70% of the time, 7 of 10 past journeys), which is also its timetabled platform.'), findsOneWidget);
       expect(find.text('Next most often: platform 2 (30% of the time, 3 of 10 past journeys).'), findsOneWidget);
       expect(find.text('Wednesday 13 January 2027'), findsOneWidget); // few trains are left today, so tomorrow's follow
+      expect(find.text('Times and platforms are not live'), findsOneWidget);
+      expect(find.text('Check live trains at National Rail'), findsOneWidget);
       await tester.tap(find.text('10:00'));
       await settle(tester);
+      expect(find.text('Times and platforms are not live'), findsOneWidget);
+      expect(find.text('Check this train live at Realtime Trains (needs signal)'), findsOneWidget);
       expect(find.text('Aytown to Ceeham'), findsOneWidget);
       expect(find.text('No data on past journeys. This station doesn’t show platforms until shortly before departure.'), findsOneWidget);
       expect(tester.takeException(), isNull);

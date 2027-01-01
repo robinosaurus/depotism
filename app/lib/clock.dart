@@ -27,6 +27,9 @@ DateTime addDays(DateTime day, int n) => DateTime.utc(day.year, day.month, day.d
 /// From text such as 2027-01-13.
 DateTime parseDate(String text) => dateOf(DateTime.parse(text));
 
+/// 2027-01-13
+String isoDate(DateTime day) => day.toIso8601String().substring(0, 10);
+
 /// 20270113, as the downloads have it.
 int dayNumber(DateTime day) => day.year * 10000 + day.month * 100 + day.day;
 

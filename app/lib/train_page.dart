@@ -9,7 +9,7 @@ import 'trains.dart';
 
 /// Every stop of one train, with the platform at each.
 class TrainPage extends StatefulWidget {
-  const TrainPage({super.key, required this.store, required this.stations, required this.crs, required this.uid, required this.started, required this.seq});
+  const TrainPage({super.key, required this.store, required this.stations, required this.crs, required this.uid, required this.started, required this.seq, this.now});
   final Store store;
   final Stations stations;
 
@@ -18,6 +18,9 @@ class TrainPage extends StatefulWidget {
   final String uid;
   final DateTime started;
   final int seq;
+
+  /// The time in Britain, for tests.
+  final DateTime Function()? now;
 
   @override
   State<TrainPage> createState() => _TrainPageState();
@@ -38,6 +41,7 @@ class _TrainPageState extends State<TrainPage> {
           final train = found.data;
           return Scaffold(
             appBar: AppBar(title: Text(train == null ? 'Train' : '${clock(train.calls.first.dep ?? train.calls.first.arr!)} to ${train.calls.last.name}')),
+            bottomNavigationBar: const NotLiveBanner(),
             body: SafeArea(
               child: found.connectionState != ConnectionState.done
                   ? const Center(child: CircularProgressIndicator())
@@ -48,6 +52,12 @@ class _TrainPageState extends State<TrainPage> {
           );
         },
       );
+
+  /// Whether the train starts today, or started yesterday and runs past midnight.
+  bool _runsNow(Train train) {
+    final today = dateOf(widget.now?.call() ?? ukTime(DateTime.now()));
+    return widget.started == today || widget.started == addDays(today, -1) && train.calls.last.nextDay;
+  }
 
   Widget _stops(BuildContext context, Train train) {
     // The length is shown where the train starts, and wherever it changes.
@@ -68,7 +78,7 @@ class _TrainPageState extends State<TrainPage> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Text('${longDate(widget.started)}, ${train.operator}${train.mode == 'train' ? '' : ', ${train.mode}'}', style: const TextStyle(fontSize: 17, height: 1.4)),
       ),
-      const NotLive(),
+      NotLive(train: _runsNow(train) ? (widget.uid, widget.started) : null),
       Divider(color: context.colours.ink, thickness: 2, height: 2),
       for (final call in train.calls) _stop(context, call, lengthAt.contains(call.seq)),
       const SizedBox(height: 24),
