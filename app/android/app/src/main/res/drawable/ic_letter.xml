@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The D of site/static/icon.svg, at a size that fits any icon shape -->
+<!-- The D of site/static/icon.svg, smaller, and right of centre so that it looks centred in a circle -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="2.2" android:scaleY="2.2" android:translateX="17.7" android:translateY="18.8">
+    <group android:scaleX="2" android:scaleY="2" android:translateX="23.5" android:translateY="22">
         <path android:fillColor="#00324A" android:fillType="evenOdd"
             android:pathData="M7,6h9.5c6,0 9.5,3.8 9.5,10s-3.5,10 -9.5,10H7zM12.5,10.8v10.4h3.6c2.9,0 4.5,-1.8 4.5,-5.2s-1.6,-5.2 -4.5,-5.2z"/>
     </group>
