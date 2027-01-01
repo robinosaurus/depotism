@@ -294,14 +294,14 @@ class NotLiveBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: context.colours.tint,
+        color: yellow,
         child: SafeArea(
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('Times and platforms are not live', maxLines: 1, style: context.small),
+              child: Text('Times and platforms are not live', maxLines: 1, style: context.small.copyWith(color: deep)),
             ),
           ),
         ),
